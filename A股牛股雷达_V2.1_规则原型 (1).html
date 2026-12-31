@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<title>A股牛股雷达 V2.1</title>
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--ink:#172033;--muted:#687386;--line:#e6eaf0;--blue:#2563eb;--green:#12805c;--orange:#b76b12;--red:#c33b3b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:#101827;color:#fff;padding:22px 18px 20px}header .sub{color:#aeb9ca;font-size:12px;margin-top:5px}h1{font-size:22px;margin:0}main{max-width:900px;margin:auto;padding:14px}
+.notice{background:#fff8e8;border:1px solid #f1d9a5;color:#77520d;padding:12px;border-radius:12px;font-size:13px;line-height:1.55;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat,.panel,.stock{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.stat small{color:var(--muted)}.stat strong{display:block;font-size:22px;margin-top:5px}
+.panel{margin:12px 0}.panel h2{font-size:16px;margin:0 0 12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.field{flex:1;min-width:130px}label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
+input,select{width:100%;border:1px solid #d9e0e9;border-radius:9px;padding:10px;background:white;color:var(--ink);font-size:14px}
+button{border:0;background:var(--blue);color:#fff;padding:11px 14px;border-radius:9px;font-weight:600;cursor:pointer}button.secondary{background:#edf2ff;color:#234ca6}button.danger{background:#fff0f0;color:#a12b2b}
+.stock{margin:10px 0}.stocktop{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.name{font-weight:700}.code{font-size:12px;color:var(--muted);margin-left:6px}.score{font-size:22px;font-weight:750}.pill{font-size:11px;border-radius:20px;padding:4px 8px;background:#eef2f7;color:#465366;display:inline-block}.A{background:#e6f6ef;color:#08734e}.B{background:#eaf1ff;color:#2456b4}.C{background:#fff2df;color:#99580a}.bad{background:#ffe9e9;color:#a72f2f}
+.bars{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:12px 0}.bar{background:#f0f3f7;border-radius:7px;padding:7px 5px;text-align:center;font-size:11px;color:var(--muted)}.bar b{display:block;color:var(--ink);font-size:14px;margin-top:3px}
+.meta{font-size:12px;color:var(--muted);line-height:1.7}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.empty{color:var(--muted);text-align:center;padding:22px}
+footer{color:var(--muted);font-size:11px;text-align:center;padding:18px}
+@media(min-width:650px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header><h1>📡 A股牛股雷达 V2.1</h1><div class="sub">个人量价势交易系统 · 规则验证原型 · 模拟资金 ¥100,000</div></header>
+<main>
+<div class="notice"><b>原型说明：</b>当前为V2.1规则验证版，内置数据均为演示数据，不是实时行情，也不构成买卖建议。正式扫描全部沪深北A股，必须接入合法、稳定的行情与财务数据源后才能启用。</div>
+<div class="grid">
+ <div class="stat"><small>模拟资金</small><strong>¥100,000</strong></div>
+ <div class="stat"><small>单股仓位上限</small><strong>¥50,000</strong></div>
+ <div class="stat"><small>风险提醒线</small><strong style="color:var(--red)">-8%</strong></div>
+ <div class="stat"><small>止盈评估线</small><strong style="color:var(--green)">+10%</strong></div>
+</div>
+<section class="panel">
+<h2>筛选条件</h2>
+<div class="row">
+ <div class="field"><label>股票等级</label><select id="grade"><option value="all">全部等级</option><option>A</option><option>B</option><option>C</option></select></div>
+ <div class="field"><label>交易信号</label><select id="signal"><option value="all">全部信号</option><option value="breakout">趋势突破</option><option value="pullback">回踩确认</option><option value="watch">观察中</option></select></div>
+ <div class="field"><label>最低评分</label><select id="min"><option value="0">不限</option><option value="60">60分</option><option value="70">70分</option><option value="80">80分</option></select></div>
+</div>
+<div class="actions"><button onclick="render()">应用筛选</button><button class="secondary" onclick="resetFilters()">重置</button></div>
+</section>
+<section class="panel">
+<div class="row" style="justify-content:space-between"><h2 style="margin:0">候选股票池</h2><span class="pill">演示数据 · 非实时</span></div>
+<div id="stocks"></div>
+</section>
+<section class="panel">
+<h2>V2.1评分规则（100分）</h2>
+<div class="meta">
+<b>基本面25分：</b>盈利质量、营收利润成长、现金流、竞争壁垒。<br>
+<b>估值15分：</b>PE（TTM）绝对值、行业比较、历史分位；PE缺失或亏损企业不直接判为低估。<br>
+<b>趋势25分：</b>均线排列、阶段高低点、突破有效性、回踩支撑。<br>
+<b>量价资金25分：</b>成交量相对均量、成交额、换手率合理性、价量配合。<br>
+<b>风险10分：</b>波动与回撤、股权质押/诉讼等风险、财务异常。<br><br>
+<b>硬性淘汰：</b>ST/*ST、退市风险警示、重大财务造假或审计非标等重大风险。硬性淘汰优先于总分。PE（TTM）≥30或数据缺失时，不进入常规候选池，需人工复核。
+</div>
+</section>
+<section class="panel">
+<h2>交易纪律</h2>
+<div class="meta">
+• 单只股票计划投入不超过¥50,000，且受总资金与组合风险约束。<br>
+• 买入前检查基本面、估值、趋势、量价和公告风险，任何一项关键数据缺失均不输出“可买入”。<br>
+• 相对实际成交成本下跌8%：触发风险提醒与复核，不代表无条件机械卖出。<br>
+• 相对实际成交成本上涨10%：启动分批止盈评估，结合趋势、量能和基本面决定是否减仓。<br>
+• 趋势突破需收盘价确认并检查放量质量；回踩确认需观察支撑有效及缩量企稳，避免盘中假突破。
+</div>
+</section>
+</main>
+<footer>V2.1 · 本地规则原型 · 当前无实时行情、无自动下单、无后台定时扫描</footer>
+<script>
+const data=[
+ {name:"示例科技",code:"000001",grade:"A",score:84,signal:"breakout",label:"趋势突破",pe:22.6,parts:[22,12,21,21,8],desc:"演示：盈利与现金流较稳，放量站上阶段压力位。"},
+ {name:"示例制造",code:"300001",grade:"B",score:76,signal:"pullback",label:"回踩确认",pe:27.4,parts:[19,10,20,19,8],desc:"演示：成长性尚可，回踩中期均线后量能收敛。"},
+ {name:"示例材料",code:"688001",grade:"C",score:66,signal:"watch",label:"观察中",pe:29.1,parts:[17,9,18,16,6],desc:"演示：高弹性方向，尚未形成有效突破确认。"},
+ {name:"示例消费",code:"600001",grade:"A",score:81,signal:"pullback",label:"回踩确认",pe:18.3,parts:[23,13,19,18,8],desc:"演示：估值相对温和，回踩后等待收盘确认。"}
+];
+function render(){
+ const g=document.getElementById('grade').value,s=document.getElementById('signal').value,m=+document.getElementById('min').value;
+ const list=data.filter(x=>(g==='all'||x.grade===g)&&(s==='all'||x.signal===s)&&x.score>=m);
+ document.getElementById('stocks').innerHTML=list.length?list.map(x=>`<article class="stock"><div class="stocktop"><div><span class="name">${x.name}</span><span class="code">${x.code}</span><div style="margin-top:7px"><span class="pill ${x.grade}">${x.grade}类</span> <span class="pill">${x.label}</span></div></div><div style="text-align:right"><div class="score">${x.score}<small style="font-size:11px;color:#687386">/100</small></div><span class="meta">PE(TTM) ${x.pe}</span></div></div><div class="bars">${['基本面','估值','趋势','量价','风险'].map((k,i)=>`<div class="bar">${k}<b>${x.parts[i]}</b></div>`).join('')}</div><div class="meta">${x.desc}</div></article>`).join(''):'<div class="empty">没有符合当前筛选条件的演示股票。</div>';
+}
+function resetFilters(){document.getElementById('grade').value='all';document.getElementById('signal').value='all';document.getElementById('min').value='0';render()}
+render();
+</script>
+</body></html>
